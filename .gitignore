@@ -1,0 +1,4 @@
+.env
+pg_life.sqlite3
+__pycache__/
+*.py[cod]

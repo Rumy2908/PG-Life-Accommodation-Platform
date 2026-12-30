@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard | PG Life</title>
+
+    <link href="css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://use.fontawesome.com/releases/v5.11.2/css/all.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300;0,400;0,600;0,700;0,800;1,300;1,400;1,600;1,700;1,800&display=swap" rel="stylesheet" />
+    <link href="css/common.css" rel="stylesheet" />
+    <link href="css/property_list.css" rel="stylesheet" />
+    <link href="css/dashboard.css" rel="stylesheet" />
+</head>
+
+<body>
+  <div id="header-placeholder"></div>
+  <div id="loading"></div>
+
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb py-2">
+      <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+      <li class="breadcrumb-item active" aria-current="page">Dashboard</li>
+    </ol>
+  </nav>
+
+  <div class="container my-5">
+    <div class="row mt-5">
+      <div class="col-sm-5 offset-sm-2">
+        <h1>My Profile</h1>
+      </div>
+    </div>
+    <div class="row justify-content-sm-center">
+      <div class="col-sm-3 img-row">
+        <img src="./img/user.png" alt="User Image" class="usr-img">
+      </div>
+      <div class="col-sm-5 usr-details">
+        <p id="user-name">Loading...</p>
+        <p id="user-email"></p>
+        <p id="user-phone"></p>
+        <p id="user-college"></p>
+      </div>
+    </div>
+    <div class="row justify-content-sm-end">
+      <div class="col-3 offset-9">
+        <a href="#" class="delete-profile-link" id="del-link">Delete Profile</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="page-container">
+    <div class="property-heading">
+      <h2>My Interested Properties:</h2>
+      <hr>
+    </div>
+
+    <div id="liked-properties-wrapper"></div>
+    <div id="empty-liked-state" style="display:none;">
+      <div class="no-pg mx-4 text-center">
+        <p><span style="font-size: 2rem;">&#128581;</span></p>
+        <p>You haven't marked any PG as interested yet...</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="js/jquery.js"></script>
+  <script src="js/bootstrap.min.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    const SAMPLE_USER = {
+      full_name: "Student User",
+      email: "student@example.com",
+      phone: "9876543210",
+      college_name: "MBM University, Jodhpur"
+    };
+
+    const SAMPLE_LIKED_PROPERTIES = [
+      {
+        id: 1,
+        name: "Ganpati Paying Guest",
+        address: "Police Beat, Sainath Complex, SV Rd, Borivali East, Mumbai - 400066",
+        gender: "unisex",
+        rent: 8500,
+        rating_clean: 4.5,
+        rating_food: 4.2,
+        rating_safety: 4.8,
+        interested_count: 12,
+        image: "img/properties/1/1d4f0757fdb86d5f.jpg"
+      }
+    ];
+
+    function renderStars(rating) {
+      const full = Math.floor(rating);
+      const diff = rating - full;
+      let mid = '<i class="far fa-star"></i>';
+      if (diff > 0.2 && diff < 0.8) mid = '<i class="fas fa-star-half-alt"></i>';
+      else if (diff >= 0.8) mid = '<i class="fas fa-star"></i>';
+      const empty = Math.max(0, 5 - 1 - full);
+      return '<i class="fas fa-star"></i>'.repeat(full) + mid + '<i class="far fa-star"></i>'.repeat(empty);
+    }
+
+    function getCurrentUser() {
+      try {
+        const raw = localStorage.getItem("pg_life_user");
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function renderLikedProperties(list) {
+      const wrapper = document.getElementById("liked-properties-wrapper");
+      const emptyState = document.getElementById("empty-liked-state");
+
+      if (!list.length) {
+        wrapper.innerHTML = "";
+        emptyState.style.display = "block";
+        return;
+      }
+
+      emptyState.style.display = "none";
+      const genderImgMap = {
+        male: "img/male.png",
+        female: "img/female.png",
+        unisex: "img/unisex.png"
+      };
+
+      wrapper.innerHTML = list.map(pg => {
+        const overall = Number(((pg.rating_clean + pg.rating_food + pg.rating_safety) / 3).toFixed(1));
+        return `
+          <div class="property-card row" id="card-${pg.id}">
+            <div class="image-container col-md-4">
+              <img src="${pg.image}" alt="${pg.name}" />
+            </div>
+            <div class="content-container col-md-8">
+              <div class="row no-gutters justify-content-between">
+                <div class="star-container" title="${overall}">
+                  ${renderStars(overall)}
+                </div>
+                <div class="interested-container property-id-${pg.id}">
+                  <i class="is-interested-image fas fa-heart" data-property-id="${pg.id}" style="cursor:pointer;"></i>
+                  <div class="interested-text">
+                    <span class="interested-user-count">${pg.interested_count}</span> interested
+                  </div>
+                </div>
+              </div>
+              <div class="detail-container">
+                <div class="property-name">${pg.name}</div>
+                <div class="property-address">${pg.address}</div>
+                <div class="property-gender">
+                  <img src="${genderImgMap[pg.gender] || genderImgMap.unisex}" alt="${pg.gender}" />
+                </div>
+              </div>
+              <div class="row no-gutters">
+                <div class="rent-container col-6">
+                  <div class="rent">Rs ${pg.rent}/-</div>
+                  <div class="rent-unit">per month</div>
+                </div>
+                <div class="button-container col-6">
+                  <a href="property_detail.html?property_id=${pg.id}" class="btn btn-primary">View</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      wrapper.querySelectorAll(".is-interested-image").forEach(heart => {
+        heart.addEventListener("click", () => {
+          const id = Number(heart.dataset.propertyId);
+          const card = document.getElementById(`card-${id}`);
+          if (card) card.remove();
+          if (!wrapper.querySelector(".property-card")) {
+            emptyState.style.display = "block";
+          }
+        });
+      });
+    }
+
+    async function initDashboard() {
+      // Demo ke liye: agar localStorage mein user nahi hai, toh login flow ke hisaab se redirect karo.
+      // Testing ke waqt console mein localStorage.setItem("pg_life_user", JSON.stringify({...})) set kar sakte ho.
+      const user = getCurrentUser();
+      if (!user) {
+        window.location.replace("index.html");
+        return;
+      }
+
+      const profile = { ...SAMPLE_USER, ...user };
+      document.getElementById("user-name").textContent = profile.full_name;
+      document.getElementById("user-email").textContent = profile.email;
+      document.getElementById("user-phone").textContent = profile.phone;
+      document.getElementById("user-college").textContent = profile.college_name;
+
+      // Backend ready hone par fetch('/api/dashboard/interested', { headers: ... }) se replace karo
+      renderLikedProperties(SAMPLE_LIKED_PROPERTIES);
+
+      document.getElementById("del-link").addEventListener("click", (e) => {
+        e.preventDefault();
+        if (confirm("Are you sure you want to delete your profile?")) {
+          localStorage.removeItem("pg_life_user");
+          localStorage.removeItem("pg_life_token");
+          window.location.replace("index.html");
+        }
+      });
+    }
+
+    async function loadPartial(id, file) {
+      const res = await fetch(file);
+      if (res.ok) document.getElementById(id).innerHTML = await res.text();
+    }
+
+    loadPartial("header-placeholder", "includes/header.html");
+    loadPartial("footer-placeholder", "includes/footer.html");
+  </script>
+  <script src="js/api-pages.js"></script>
+</body>
+
+</html>

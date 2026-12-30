@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Best PG's | PG Life</title>
+
+    <link href="css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://use.fontawesome.com/releases/v5.11.2/css/all.css" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300;0,400;0,600;0,700;0,800;1,300;1,400;1,600;1,700;1,800&display=swap" rel="stylesheet" />
+    <link href="css/common.css" rel="stylesheet" />
+    <link href="css/property_list.css" rel="stylesheet" />
+
+    <style media="screen">
+      .filter-link, .filter-link:hover {
+        text-decoration: none;
+        color: inherit;
+        cursor: pointer;
+      }
+      .gender-filter-btn.active {
+        background-color: #343a40;
+        color: #fff;
+      }
+    </style>
+</head>
+
+<body>
+  <div id="header-placeholder"></div>
+  <div id="loading"></div>
+
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb py-2">
+      <li class="breadcrumb-item"><a href="index.html">Home</a></li>
+      <li class="breadcrumb-item active" aria-current="page" id="breadcrumb-city">Loading...</li>
+    </ol>
+  </nav>
+
+  <div class="page-container" id="property-list-container">
+    <div class="filter-bar row justify-content-around" id="filter-bar" style="display:none;">
+      <div class="col-auto" data-toggle="modal" data-target="#filter-modal" style="cursor:pointer;">
+        <img src="img/filter.png" alt="filter" />
+        <span id="gender-filter-label">Filter</span>
+      </div>
+      <div class="col-auto">
+        <a class="filter-link" data-filter="rent_desc" href="#">
+          <img src="img/desc.png" alt="sort-rent-desc" />
+          <span>Highest rent first</span>
+        </a>
+      </div>
+      <div class="col-auto">
+        <a class="filter-link" data-filter="rent_asc" href="#">
+          <img src="img/asc.png" alt="sort-rent-asc" />
+          <span>Lowest rent first</span>
+        </a>
+      </div>
+      <div class="col-auto">
+        <a class="filter-link" data-filter="rating_desc" href="#">
+          <img src="img/desc.png" alt="sort-rating-desc" />
+          <span>Rating</span>
+        </a>
+      </div>
+    </div>
+
+    <div id="cards-wrapper"></div>
+    <div id="status-message"></div>
+  </div>
+
+  <!-- Filter Modal -->
+  <div class="modal fade" id="filter-modal" tabindex="-1" role="dialog" aria-labelledby="filter-heading" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 class="modal-title" id="filter-heading">Filters</h3>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <h5>Gender</h5>
+          <hr />
+          <div id="gender-buttons">
+            <button type="button" class="btn btn-outline-dark gender-filter-btn active" data-gender="all">
+              No Filter
+            </button>
+            <button type="button" class="btn btn-outline-dark gender-filter-btn" data-gender="unisex">
+              <i class="fas fa-venus-mars"></i> Unisex
+            </button>
+            <button type="button" class="btn btn-outline-dark gender-filter-btn" data-gender="male">
+              <i class="fas fa-mars"></i> Male
+            </button>
+            <button type="button" class="btn btn-outline-dark gender-filter-btn" data-gender="female">
+              <i class="fas fa-venus"></i> Female
+            </button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="apply-filter-btn" data-dismiss="modal" class="btn btn-success">Apply</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="signup-modal-placeholder"></div>
+  <div id="login-modal-placeholder"></div>
+  <div id="footer-placeholder"></div>
+
+  <script src="js/jquery.js"></script>
+  <script src="js/bootstrap.min.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    const SAMPLE_PROPERTIES_BY_CITY = {
+      "Mumbai": [
+        {
+          id: 1,
+          name: "Ganpati Paying Guest",
+          address: "Police Beat, Sainath Complex, SV Rd, Borivali East, Mumbai - 400066",
+          gender: "unisex",
+          rent: 8500,
+          rating_clean: 4.5,
+          rating_food: 4.2,
+          rating_safety: 4.8,
+          interested_count: 12,
+          image: "img/properties/1/1d4f0757fdb86d5f.jpg"
+        },
+        {
+          id: 2,
+          name: "PG for Girls Borivali West",
+          address: "Plot no.258/D4, Gorai no.2, Borivali West, Mumbai, Maharashtra 400092",
+          gender: "female",
+          rent: 8000,
+          rating_clean: 3.8,
+          rating_food: 3.5,
+          rating_safety: 4.0,
+          interested_count: 6,
+          image: "img/properties/1/46ebbb537aa9fb0a.jpg"
+        }
+      ],
+      "Delhi": [
+        {
+          id: 3,
+          name: "North Campus Residency",
+          address: "Vijay Nagar, near Delhi University, New Delhi - 110009",
+          gender: "male",
+          rent: 9200,
+          rating_clean: 4.4,
+          rating_food: 4.1,
+          rating_safety: 4.5,
+          interested_count: 9,
+          image: "img/properties/1/eace7b9114fd6046.jpg"
+        }
+      ]
+    };
+
+    const KNOWN_CITIES = Object.keys(SAMPLE_PROPERTIES_BY_CITY);
+    let selectedGender = "all";
+
+    function toTitleCase(str) {
+      return str.trim().toLowerCase().replace(/\b\w/g, ch => ch.toUpperCase());
+    }
+
+    function renderStars(rating) {
+      const full = Math.floor(rating);
+      const diff = rating - full;
+      let mid = '<i class="far fa-star"></i>';
+      if (diff > 0.2 && diff < 0.8) mid = '<i class="fas fa-star-half-alt"></i>';
+      else if (diff >= 0.8) mid = '<i class="fas fa-star"></i>';
+      const empty = Math.max(0, 5 - 1 - full);
+      return '<i class="fas fa-star"></i>'.repeat(full) + mid + '<i class="far fa-star"></i>'.repeat(empty);
+    }
+
+    function renderCards(list) {
+      const wrapper = document.getElementById("cards-wrapper");
+      const genderImgMap = {
+        male: "img/male.png",
+        female: "img/female.png",
+        unisex: "img/unisex.png"
+      };
+
+      wrapper.innerHTML = list.map(pg => {
+        const overall = Number(((pg.rating_clean + pg.rating_food + pg.rating_safety) / 3).toFixed(1));
+        return `
+          <div class="property-card row">
+            <div class="image-container col-md-4">
+              <img src="${pg.image}" alt="${pg.name}" />
+            </div>
+            <div class="content-container col-md-8">
+              <div class="row no-gutters justify-content-between">
+                <div class="star-container" title="${overall}">
+                  ${renderStars(overall)}
+                </div>
+                <div class="interested-container property-id-${pg.id}">
+                  <i class="is-interested-image far fa-heart" data-property-id="${pg.id}" style="cursor:pointer;"></i>
+                  <div class="interested-text">
+                    <span class="interested-user-count">${pg.interested_count}</span> interested
+                  </div>
+                </div>
+              </div>
+              <div class="detail-container">
+                <div class="property-name">${pg.name}</div>
+                <div class="property-address">${pg.address}</div>
+                <div class="property-gender">
+                  <img src="${genderImgMap[pg.gender] || genderImgMap.unisex}" alt="${pg.gender}" />
+                </div>
+              </div>
+              <div class="row no-gutters">
+                <div class="rent-container col-6">
+                  <div class="rent">Rs ${pg.rent}/-</div>
+                  <div class="rent-unit">per month</div>
+                </div>
+                <div class="button-container col-6">
+                  <a href="property_detail.html?property_id=${pg.id}" class="btn btn-primary">View</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      wrapper.querySelectorAll(".is-interested-image").forEach(heart => {
+        heart.addEventListener("click", () => {
+          const countEl = heart.parentElement.querySelector(".interested-user-count");
+          const liked = heart.classList.contains("fas");
+          heart.classList.toggle("fas", !liked);
+          heart.classList.toggle("far", liked);
+          countEl.textContent = Number(countEl.textContent) + (liked ? -1 : 1);
+        });
+      });
+    }
+
+    function applyListView() {
+      const params = new URLSearchParams(window.location.search);
+      const rawCity = params.get("city");
+      if (!rawCity) {
+        window.location.replace("index.html");
+        return;
+      }
+
+      const city = toTitleCase(rawCity);
+      const filter = params.get("filter") || "";
+      document.title = `Best PG's in ${city} | PG Life`;
+      document.getElementById("breadcrumb-city").textContent = city;
+
+      // Filter bar links ko current city ke saath update karo
+      document.querySelectorAll(".filter-link").forEach(link => {
+        const f = link.dataset.filter;
+        link.href = `property_list.html?city=${encodeURIComponent(city)}&filter=${encodeURIComponent(f)}`;
+      });
+
+      const statusEl = document.getElementById("status-message");
+      const filterBar = document.getElementById("filter-bar");
+
+      if (!KNOWN_CITIES.includes(city)) {
+        filterBar.style.display = "none";
+        document.getElementById("cards-wrapper").innerHTML = "";
+        statusEl.innerHTML = `
+          <div class="no-city mx-4 my-5">
+            <h2>${city} does not exist in our records still...</h2>
+            <hr>
+            <p>Our network is growing at fast pace, and soon we will have our leads at ${city}.</p>
+          </div>
+        `;
+        return;
+      }
+
+      let list = [...(SAMPLE_PROPERTIES_BY_CITY[city] || [])];
+      if (!list.length) {
+        filterBar.style.display = "none";
+        document.getElementById("cards-wrapper").innerHTML = "";
+        statusEl.innerHTML = `
+          <div class="no-pg mx-4 my-5">
+            <h2>Currently, there are no PGs in ${city} listed on our Platform, but soon there will be!</h2>
+            <hr>
+            <p>Try searching for PGs in some other nearby cities for now.</p>
+          </div>
+        `;
+        return;
+      }
+
+      filterBar.style.display = "flex";
+      statusEl.innerHTML = "";
+
+      if (selectedGender !== "all") {
+        list = list.filter(pg => pg.gender === selectedGender);
+      }
+
+      if (filter === "rent_desc") {
+        list.sort((a, b) => b.rent - a.rent);
+      } else if (filter === "rent_asc") {
+        list.sort((a, b) => a.rent - b.rent);
+      } else if (filter === "rating_desc") {
+        const score = pg => pg.rating_clean + pg.rating_food + pg.rating_safety;
+        list.sort((a, b) => score(b) - score(a));
+      }
+
+      renderCards(list);
+    }
+
+    document.querySelectorAll(".gender-filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".gender-filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedGender = btn.dataset.gender;
+      });
+    });
+
+    async function loadPartial(id, file) {
+      const res = await fetch(file);
+      if (res.ok) document.getElementById(id).innerHTML = await res.text();
+    }
+
+    loadPartial("header-placeholder", "includes/header.html");
+    loadPartial("signup-modal-placeholder", "includes/signup_modal.html");
+    loadPartial("login-modal-placeholder", "includes/login_modal.html");
+    loadPartial("footer-placeholder", "includes/footer.html");
+  </script>
+  <script src="js/api-pages.js"></script>
+</body>
+
+</html>
